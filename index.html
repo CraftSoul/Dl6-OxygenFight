@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DL6号事件：氧气争夺战</title>
+<style>
+  @font-face{
+    font-family:'DLFont';
+    src:url('font.ttf') format('truetype');
+    font-display:swap;
+  }
+  :root{
+    --paper:#fff6cc;
+    --dark:#4b3030;
+    --btn:#f0e2c0;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    background:#000;
+    font-family:'DLFont',"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+  }
+  #viewport{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#000;
+  }
+  #stage{
+    position:relative; width:1280px; height:720px; flex:none;
+    transform-origin:center center;
+    background:#1a1816; overflow:hidden; color:#111;
+  }
+  .screen{position:absolute; inset:0; display:none;}
+  .screen.active{display:block;}
+
+  .btn{
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    background:var(--btn); color:#222; border:2px solid #8a7458; border-radius:8px;
+    font-weight:700; cursor:pointer; box-shadow:0 3px 0 #6d5a44;
+    transition:transform .08s, filter .15s;
+  }
+  .btn:active{transform:translateY(2px); box-shadow:0 1px 0 #6d5a44;}
+  .btn.dark{background:#5a2a2a; color:#fff; border-color:#2b1111; box-shadow:0 3px 0 #2b1111;}
+  .btn.disabled{opacity:.4; pointer-events:none; filter:grayscale(.6);}
+
+  /* ============ 主界面 ============ */
+  #menuBg{
+    position:absolute; inset:0;
+    background:url('image/bg.png') center/cover no-repeat, #2b1c12;
+  }
+  #homeFloater{
+    position:absolute; left:-4%; right:-4%; top:-10%; height:130%;
+    background:url('image/home.png') center/cover no-repeat;
+    animation:homeFloat 10s ease-in-out infinite alternate;
+    pointer-events:none; opacity:.95;
+  }
+  @keyframes homeFloat{
+    from{transform:translateY(-18px);}
+    to{transform:translateY(22px);}
+  }
+  #menuTitle{
+    position:absolute; left:50%; top:42%; width:640px; height:210px;
+    transform:translate(-50%,-50%);
+    background:url('image/title.png') center/contain no-repeat;
+    pointer-events:none;
+    filter:drop-shadow(0 4px 10px rgba(0,0,0,.7));
+  }
+
+  #showcaseWrap{
+    position:absolute; left:150px; top:165px; width:230px; height:330px; cursor:pointer;
+  }
+  #saveCardBtn{
+    position:absolute; left:150px; top:520px; width:230px; height:58px; font-size:22px;
+  }
+  #menuBtns{
+    position:absolute; left:450px; top:120px; width:360px;
+    display:flex; flex-direction:column; gap:18px;
+  }
+  #menuBtns .btn{height:76px; font-size:26px;}
+
+  #rightProfileWrap{
+    position:absolute; right:36px; top:64px; width:270px; height:588px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  #slotTabs{display:flex; flex-direction:column; gap:6px;}
+  .slot-tab{height:44px; font-size:18px; border-radius:6px;}
+  .slot-tab.active{outline:3px solid #d49b35; background:#fff2c9;}
+  #profileCardHolder{position:relative; flex:1; min-height:0;}
+  .arrow-btn{position:absolute; top:44%; width:44px; height:56px; font-size:24px; z-index:5;}
+  .arrow-btn.left{left:4px;}
+  .arrow-btn.right{right:4px;}
+
+  /* ============ 卡牌 / 档案 ============ */
+  .card{
+    position:relative; width:100%; height:100%;
+    background:#4b3030; border-radius:6px; overflow:hidden;
+    box-shadow:0 6px 18px rgba(0,0,0,.55);
+    border:2px solid #2a1818;
+  }
+  .card-art{
+    position:absolute; left:4%; top:4%; width:92%; height:52%;
+    border-radius:4px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    background:#27303f center/cover no-repeat;
+    color:#fff; font-weight:900; text-align:center; padding:4px;
+    text-shadow:0 2px 4px rgba(0,0,0,.85);
+  }
+  .card-art img{
+    width:100%; height:100%; object-fit:cover; display:block;
+  }
+  .card-sep{
+    position:absolute; left:4%; right:4%; top:57%; height:3px;
+    background:linear-gradient(90deg, #fff, #dfe7ef, #fff);
+    border-radius:2px; box-shadow:0 0 4px rgba(255,255,255,.6);
+  }
+  .card-name{
+    position:absolute; left:0; right:0; top:58.5%; height:11%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900; color:#111; font-size:clamp(12px, 2.2vh, 20px);
+  }
+  .card-textbox{
+    position:absolute; left:4%; bottom:3%; width:92%; height:27%;
+    background:var(--paper); color:#111; border-radius:3px;
+    padding:3px 5px; display:flex; align-items:center; justify-content:center;
+    text-align:center; line-height:1.2; font-weight:600; overflow:hidden;
+    border:1px solid #cbb87c;
+  }
+  .card-cost{
+    position:absolute; left:5px; top:5px; width:34px; height:34px; border-radius:50%;
+    background:var(--paper); border:2px solid #6b4f2a;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-size:19px; color:#111; z-index:4;
+    box-shadow:0 1px 4px rgba(0,0,0,.5);
+  }
+  .card-cost.up{color:#d60000;}
+  .card-cost.down{color:#008a2e;}
+  .card.dim{filter:brightness(.45) saturate(.5);}
+
+  .profile-card .card-art{font-size:22px;}
+  .profile-card .card-art img{object-fit:contain; background:#1d2330;}
+  .profile-card .card-textbox{
+    align-items:flex-start; justify-content:flex-start; text-align:left;
+    font-size:11px; overflow:hidden; padding:4px 6px;
+  }
+
+  /* ============ 局内 ============ */
+  #gameBg{
+    position:absolute; inset:0;
+    background:url('image/bg.png') center/cover no-repeat, #444;
+  }
+  #gameBg::after{
+    content:""; position:absolute; inset:0;
+    background:radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(0,0,0,.62) 100%);
+    pointer-events:none;
+  }
+
+  #playerPanel{
+    position:absolute; left:16px; bottom:14px; width:156px; height:266px;
+    background:rgba(15,15,18,.86); border:2px solid #5c4a3a; border-radius:8px;
+    color:#fff; padding:6px; display:flex; flex-direction:column; gap:4px; z-index:20;
+  }
+  #playerPanel .p-avatar{
+    height:84px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-size:17px; cursor:pointer;
+    background:#242b37 center/contain no-repeat;
+    border:2px solid #c7d2e2; text-shadow:0 2px 3px #000; overflow:hidden;
+  }
+  #playerPanel .p-avatar img{width:100%; height:100%; object-fit:contain;}
+  #playerPanel .p-name{font-size:15px; font-weight:800; color:#ffd56b;}
+  #playerPanel .p-stat{font-size:13px; font-weight:700;}
+  #playerPanel .p-stat.flash-red{color:#ff5252;}
+  #playerPanel .p-status{font-size:12px; color:#ff9b9b; min-height:16px;}
+  #activeSkillBtn{margin-top:auto; height:38px; font-size:14px;}
+
+  .ai-unit{
+    position:absolute; z-index:15; width:160px;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  .ai-head{
+    width:96px; height:96px; border-radius:8px;
+    background:#242b37 center/contain no-repeat;
+    border:2px solid #d8e0ec; color:#fff; font-weight:900; font-size:16px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    box-shadow:0 4px 10px rgba(0,0,0,.5); text-align:center; padding:4px; overflow:hidden;
+  }
+  .ai-head img{width:100%; height:100%; object-fit:contain;}
+  .ai-info{
+    background:rgba(255,255,255,.88); color:#111; border-radius:6px;
+    padding:3px 8px; font-size:13px; font-weight:800; text-align:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.35); white-space:nowrap;
+  }
+  .ai-unit.active-turn .ai-head{
+    box-shadow:0 0 0 3px #ffcf4a, 0 0 18px #ffcf4a;
+  }
+
+  #handArea{
+    position:absolute; left:182px; bottom:10px; width:760px; height:200px; z-index:18;
+  }
+  .hand-card{
+    position:absolute; width:124px; height:188px; bottom:0;
+    transition:left .22s ease, bottom .12s ease, transform .18s ease, opacity .2s;
+    cursor:pointer;
+  }
+  .hand-card:hover{bottom:14px;}
+  .hand-card.pending{
+    left:auto !important; right:170px; bottom:220px !important;
+    transform:scale(1.08); z-index:40;
+    box-shadow:0 0 0 3px #ffd24a, 0 12px 24px rgba(0,0,0,.65);
+  }
+  .hand-card .card-textbox{font-size:10.5px;}
+  .hand-card .card-name{font-size:13px;}
+
+  #rightBtns{
+    position:absolute; right:16px; bottom:14px; width:140px;
+    display:flex; flex-direction:column; gap:10px; z-index:25;
+  }
+  #rightBtns .btn{height:54px; font-size:19px;}
+  #topBarBtns{
+    position:absolute; right:16px; top:14px; display:flex; gap:10px; z-index:25;
+  }
+  #topBarBtns .btn{width:96px; height:44px; font-size:16px;}
+
+  #banner{
+    position:absolute; left:50%; top:46%; transform:translate(-50%,-50%);
+    padding:12px 34px; border-radius:10px;
+    background:rgba(20,10,10,.88); border:2px solid #ffcf4a;
+    color:#ffd76a; font-size:28px; font-weight:900; z-index:60;
+    opacity:0; pointer-events:none; transition:opacity .25s; white-space:nowrap;
+    text-shadow:0 2px 6px #000;
+  }
+  #historyBox{
+    position:absolute; left:182px; top:16px; width:360px; max-height:130px;
+    background:rgba(255,255,255,.76); border-radius:6px; padding:4px 8px;
+    font-size:12px; line-height:1.35; color:#111; overflow:hidden; z-index:16;
+  }
+
+  #objectionBubble{
+    position:absolute; left:50%; top:50%; width:460px; height:260px;
+    transform:translate(-50%,-50%) scale(.75);
+    background:url('image/objection.png') center/contain no-repeat;
+    opacity:0; pointer-events:none; z-index:80;
+    transition:opacity .12s;
+    filter:drop-shadow(0 0 18px rgba(255,150,30,.85));
+  }
+  #objectionBubble.show{
+    opacity:1; animation:objShake .18s infinite alternate;
+  }
+  @keyframes objShake{
+    from{transform:translate(-51%,-50%) scale(.98) rotate(-2deg);}
+    to{transform:translate(-49%,-50%) scale(1.05) rotate(2deg);}
+  }
+
+  #overlay{
+    position:absolute; inset:0; background:rgba(0,0,0,.64);
+    display:none; align-items:center; justify-content:center; z-index:90;
+  }
+  #overlay.show{display:flex;}
+  #overlayBox{
+    min-width:480px; max-width:900px; background:#2c2020; color:#fff;
+    border:3px solid #f0d28a; border-radius:12px; padding:18px 22px;
+  }
+  #overlayTitle{font-size:22px; font-weight:900; color:#ffd76a; margin-bottom:12px; text-align:center;}
+  #overlayOptions{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+  #overlayOptions .btn{min-width:190px; min-height:52px; padding:8px 14px; font-size:17px;}
+  .pick-card{width:130px; height:190px; cursor:pointer; transition:transform .15s;}
+  .pick-card:hover{transform:translateY(-8px) scale(1.04);}
+
+  #pickLayer{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    gap:24px; background:rgba(0,0,0,.62); z-index:92;
+  }
+  #pickLayer.show{display:flex;}
+  .pick-card.in{animation:slideInLeft .32s ease forwards;}
+  .pick-card.out{animation:slideOutRight .28s ease forwards;}
+  @keyframes slideInLeft{
+    from{transform:translateX(-620px) scale(.8); opacity:0;}
+    to{transform:translateX(0) scale(1); opacity:1;}
+  }
+  @keyframes slideOutRight{
+    from{transform:translateX(0) scale(1); opacity:1;}
+    to{transform:translateX(680px) scale(.8); opacity:0;}
+  }
+
+  .fly-card{
+    position:absolute; width:110px; height:168px; z-index:70; pointer-events:none;
+    transition:left .28s cubic-bezier(.2,.8,.3,1), top .28s cubic-bezier(.2,.8,.3,1), transform .28s, opacity .28s;
+  }
+
+  /* 初始完全在屏幕上方外，避免黑屏 */
+  #curtain{
+    position:absolute; left:0; top:0; width:100%; height:100%;
+    background:#000; z-index:200;
+    transform:translateY(-100%); pointer-events:none;
+  }
+
+  .archive-modal{
+    position:absolute; inset:0; background:rgba(0,0,0,.74);
+    display:none; align-items:center; justify-content:center; z-index:95;
+  }
+  .archive-modal.show{display:flex;}
+  .archive-modal .inner{
+    width:780px; max-height:640px; background:#261c1c; border:3px solid #e9cf8a;
+    border-radius:12px; padding:14px; display:flex; gap:16px; color:#fff;
+  }
+  .archive-card-wrap{width:235px; height:338px; flex:none;}
+  .archive-info{flex:1; display:flex; flex-direction:column; gap:10px;}
+  .archive-info h3{margin:0; font-size:24px; color:#ffd76a;}
+  .archive-info .skill-block{
+    background:#fff6cc; color:#111; border-radius:8px; padding:10px; font-size:14px; line-height:1.5;
+  }
+  .archive-info .close-row{margin-top:auto; display:flex; justify-content:flex-end;}
+  .archive-info .close-row .btn{width:140px; height:46px; font-size:18px;}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <div id="menuScreen" class="screen active">
+      <div id="menuBg"></div>
+      <div id="homeFloater"></div>
+      <div id="menuTitle"></div>
+
+      <div id="showcaseWrap"></div>
+      <div id="saveCardBtn" class="btn">保存卡图</div>
+
+      <div id="menuBtns">
+        <div id="btnClassic" class="btn">经典模式</div>
+        <div id="btnBrawl" class="btn">混战模式</div>
+        <div id="btnHelp" class="btn">帮助</div>
+      </div>
+
+      <div id="rightProfileWrap">
+        <div id="slotTabs"></div>
+        <div id="profileCardHolder"></div>
+        <div class="btn" id="randomCharsBtn" style="height:42px;font-size:17px;">随机阵容</div>
+        <div class="btn" id="saveProfileBtn" style="height:42px;font-size:17px;">保存档案图</div>
+      </div>
+    </div>
+
+    <div id="gameScreen" class="screen">
+      <div id="gameBg"></div>
+      <div id="historyBox"></div>
+      <div id="playerPanel">
+        <div class="p-avatar" id="playerAvatar"></div>
+        <div class="p-name" id="playerName"></div>
+        <div class="p-stat" id="playerHp"></div>
+        <div class="p-stat" id="playerOxy"></div>
+        <div class="p-stat" id="playerCards"></div>
+        <div class="p-status" id="playerStatus"></div>
+        <div class="btn" id="activeSkillBtn">主动技</div>
+      </div>
+
+      <div id="aiLayer"></div>
+      <div id="handArea"></div>
+
+      <div id="topBarBtns">
+        <div class="btn" id="btnArchive">档案</div>
+      </div>
+
+      <div id="rightBtns">
+        <div class="btn dark" id="btnShowCard">出示</div>
+        <div class="btn dark" id="btnEndTurn">结束回合</div>
+      </div>
+
+      <div id="banner"></div>
+      <div id="objectionBubble"></div>
+    </div>
+
+    <div id="overlay">
+      <div id="overlayBox">
+        <div id="overlayTitle"></div>
+        <div id="overlayOptions"></div>
+      </div>
+    </div>
+    <div id="pickLayer"></div>
+
+    <div class="archive-modal" id="archiveModal">
+      <div class="inner">
+        <div class="archive-card-wrap" id="archiveCardWrap"></div>
+        <div class="archive-info">
+          <h3 id="archiveName"></h3>
+          <div class="skill-block" id="archiveSkill"></div>
+          <div class="close-row"><div class="btn" id="archiveCloseBtn">关闭</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="curtain"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. 数据：角色、卡牌（含 data.py 注释补充）
+   ========================================================= */
+const CHARACTERS = {
+  '御剑怜侍': { avatar:'image/mitsurugi.png', passive:['自动拾取：每轮一次，其他人弃牌时，将其加入手牌'], active:{name:'苦痛',cd:2,desc:'失去1点体力，获得2点氧气，抽2张牌'} },
+  '御剑信':   { avatar:'image/gregory.png', passive:['明鉴：指证时获得1点线索，最多7点','铁律：线索≥2时最多1层虚弱；≥4时回合开始抽1张；=7时手牌-2消耗'], active:null },
+  '灰根高太郎':{ avatar:'image/yanni.png', passive:['仇恨：每个友方回合首次失去体力时，先获得1点体力'], active:{name:'倾泻',cd:99,once:true,desc:'限一次。选择1张手牌，弃置其他手牌，将其4张复制加入手牌。回合结束时抽3张牌'} },
+  '糸锯圭介': { avatar:'image/gumshoe.png', passive:['极限求生：限5次。体力耗尽时回复至2点'], active:{name:'秘密武器',cd:1,desc:'弃1张牌，从金属探测器、导弹、钓竿中选择一张加入手牌'} },
+  '成步堂龙一':{ avatar:'image/naruhodo.png', passive:['虚张声势：指证时，若目标无虚弱，给予1层虚弱'], active:{name:'逆转裁判',cd:3,desc:'本回合，每次出示后弃1张牌，抽2张牌'} },
+  '狩魔豪':   { avatar:'image/karuma.png', passive:['狩魔流：你的挣扎改为从三张随机牌中选择一张加入手牌'], active:{name:'修正',cd:3,desc:'（指证）造成1点伤害，压制目标，将1张心灵枷锁加入其手牌'} }
+};
+
+const CARD_IMAGE = {
+  '抑制':'image/restrain.png','思考者':'image/thinker.png','手枪':'image/gun.png',
+  '金属探测器':'image/detector.png','气瓶':'image/bottle.png','勾玉':'image/jade.png',
+  '暴风吸入':'image/inhalation.png','小百合':'image/jenkins.png','导弹':'image/missile.png',
+  '葫芦湖水怪':'image/monster.png','律师徽章':'image/attorney.png','检察官徽章':'image/prosecutor.png',
+  '钓竿':'image/rod.png','大将军长枪':'image/spear.png','小刀':'image/knife.png',
+  '相机':'image/camera.png','复仇':'image/revenge.png','拉炮':'image/pull.png',
+  '仓院之壶':'image/pot.png','尸检报告':'image/autopsy.png','子弹':'image/restrain.png',
+  '心灵枷锁':'image/lock.png','抉择':'image/chose.png','挣扎':'image/struggle.png'
+};
+
+const CARD_DB = {
+  '抑制': { cost:0, dmg:0, attack:false, target:false, desc:'弃1张牌，获得2点氧气和体力' },
+  '思考者': { cost:2, dmg:0, attack:false, target:false, desc:'消耗2点氧气，抽2张牌。被弃时随机造成2点伤害', discard:'dmg2' },
+  '手枪': { cost:3, dmg:3, attack:true, target:true, desc:'随机造成2点伤害。或消耗3点氧气，指定造成{dmg}点伤害', discard:'dmg2', bullet:true },
+  '金属探测器': { cost:1, dmg:0, attack:false, target:false, desc:'抽1张气瓶。在手牌中时，不受到手枪伤害', antiGun:true },
+  '气瓶': { cost:0, dmg:0, attack:true, target:false, desc:'对所有人1点伤害，获得2点氧气，补充2点氧气' },
+  '勾玉': { cost:1, dmg:0, attack:false, target:false, desc:'所有人抽1张心灵枷锁。被弃时抽1张牌', discard:'draw1' },
+  '暴风吸入': { cost:0, dmg:0, attack:true, target:true, desc:'消耗1点体力，掠夺目标2点氧气' },
+  '小百合': { cost:2, dmg:0, attack:false, target:false, desc:'若无手牌，抽1张牌。随机复制1张手牌' },
+  '导弹': { cost:2, dmg:0, attack:true, target:true, desc:'消耗2点氧气，从目标手牌中抽1张牌' },
+  '葫芦湖水怪': { cost:3, dmg:0, attack:true, target:false, desc:'弃1张牌，其他人随机弃2张牌或失去2点体力' },
+  '律师徽章': { cost:2, dmg:0, attack:false, target:false, desc:'消耗1点氧气或体力，抽2张牌，弃1张牌' },
+  '检察官徽章': { cost:2, dmg:3, attack:true, target:true, desc:'失去2点体力，造成{dmg}点伤害，抽1张牌' },
+  '钓竿': { cost:1, dmg:0, attack:true, target:true, desc:'消耗1点氧气，你和目标各抽2张牌' },
+  '大将军长枪': { cost:6, dmg:4, attack:true, target:true, desc:'消耗6点氧气，造成{dmg}点伤害。友方回合失去体力时获得-2消耗' },
+  '小刀': { cost:2, dmg:2, attack:true, target:true, desc:'消耗2点氧气，造成{dmg}点伤害，手牌中小刀-1消耗', discard:'copyKnife' },
+  '相机': { cost:1, dmg:0, attack:false, target:false, desc:'若体力不高于5，消耗1点氧气，获得3点体力' },
+  '复仇': { cost:2, dmg:0, attack:true, target:true, desc:'消耗2点氧气，造成双方手牌数差的伤害' },
+  '拉炮': { cost:0, dmg:1, attack:true, target:true, desc:'造成{dmg}点伤害，目标随机弃1张牌' },
+  '仓院之壶': { cost:0, dmg:0, attack:false, target:false, desc:'消耗1点体力，抽1张抉择和挣扎，结束回合' },
+  '尸检报告': { cost:0, dmg:0, attack:true, target:false, desc:'弃置所有手牌，抽取等量卡牌' },
+  '子弹': { cost:1, dmg:0, attack:true, target:false, desc:'选择1张手牌：使其获得-2消耗，或使手牌中1张攻击牌获得+1伤害' },
+  '心灵枷锁': { cost:1, dmg:0, attack:false, target:false, desc:'失去1点氧气或体力' },
+  '抉择': { cost:0, dmg:0, attack:false, target:false, desc:'吸入2点氧气({oxy})或抽1张牌' },
+  '挣扎': { cost:0, dmg:0, attack:false, target:false, desc:'抽1张牌' }
+};
+const SPECIAL_CARDS = new Set(['心灵枷锁','抉择','挣扎']);
+const POOL_CARDS = Object.keys(CARD_DB).filter(k => !SPECIAL_CARDS.has(k) && k !== '子弹');
+
+/* =========================================================
+   2. 全局与工具
+   ========================================================= */
+let game = null;
+let uiBusy = false;
+function $(id){ return document.getElementById(id); }
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+function fitStage(){
+  const s = $('stage');
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const scale = Math.min(vw/1280, vh/720);
+  s.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', fitStage);
+
+/* 音效：BGM + objection.ogg */
+let bgmAudio = null;
+let objectionAudio = null;
+function ensureAudio(){
+  if(!bgmAudio){
+    bgmAudio = new Audio('image/bgm.ogg');
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.55;
+    bgmAudio.play().catch(()=>{});
+  }
+  if(!objectionAudio){
+    objectionAudio = new Audio('image/objection.ogg');
+    objectionAudio.volume = 0.9;
+  }
+}
+function sfxClick(){
+  try{
+    const ctx = window.__ctx || (window.__ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'square'; o.frequency.value = 520;
+    g.gain.setValueAtTime(0.07, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.06);
+  }catch(e){}
+}
+function sfxHit(){
+  try{
+    const ctx = window.__ctx || (window.__ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(200, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.12);
+    g.gain.setValueAtTime(0.16, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.12);
+  }catch(e){}
+}
+function sfxDraw(){
+  try{
+    const ctx = window.__ctx || (window.__ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 740;
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.06);
+  }catch(e){}
+}
+function showObjection(){
+  if(objectionAudio){
+    try{ objectionAudio.currentTime = 0; objectionAudio.play().catch(()=>{}); }catch(e){}
+  }
+  const b = $('objectionBubble');
+  b.classList.add('show');
+  clearTimeout(showObjection._t);
+  showObjection._t = setTimeout(()=>{ b.classList.remove('show'); }, 900);
+}
+
+/* =========================================================
+   3. 卡牌/档案渲染
+   ========================================================= */
+function cardDescText(card){
+  const spec = CARD_DB[card.name];
+  return spec.desc
+    .replace('{dmg}', String(card.damage))
+    .replace('{oxy}', String(game ? game.oxygenPool : 12));
+}
+function createCardEl(card, extraClass='', showOwner=null){
+  const el = document.createElement('div');
+  el.className = 'card ' + extraClass;
+  const spec = CARD_DB[card.name];
+  const owner = showOwner || card.owner;
+
+  const costEl = document.createElement('div');
+  const effCost = effectiveCost(card, owner);
+  costEl.className = 'card-cost' + (effCost > spec.cost ? ' up' : (effCost < spec.cost ? ' down' : ''));
+  costEl.textContent = effCost;
+
+  const art = document.createElement('div');
+  art.className = 'card-art';
+  const img = document.createElement('img');
+  img.src = CARD_IMAGE[card.name] || '';
+  img.alt = card.name;
+  img.onerror = ()=>{ img.remove(); art.textContent = card.name; };
+  art.appendChild(img);
+
+  const sep = document.createElement('div');
+  sep.className = 'card-sep';
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'card-name';
+  nameEl.textContent = card.name;
+
+  const tb = document.createElement('div');
+  tb.className = 'card-textbox';
+  const txt = cardDescText(card);
+  tb.textContent = txt;
+  tb.style.fontSize = Math.max(9, Math.min(14, 250 / Math.max(10, txt.length))) + 'px';
+
+  el.append(costEl, art, sep, nameEl, tb);
+  return el;
+}
+function createProfileEl(cname){
+  const info = CHARACTERS[cname];
+  const el = document.createElement('div');
+  el.className = 'card profile-card';
+
+  const art = document.createElement('div');
+  art.className = 'card-art';
+  const img = document.createElement('img');
+  img.src = info.avatar;
+  img.alt = cname;
+  img.onerror = ()=>{ img.remove(); art.textContent = cname; };
+  art.appendChild(img);
+
+  const sep = document.createElement('div');
+  sep.className = 'card-sep';
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'card-name';
+  nameEl.textContent = cname;
+
+  let skills = info.passive.join('\n');
+  if(info.active) skills += `\n【主动】${info.active.name}（冷却${info.active.cd}）：${info.active.desc}`;
+  const tb = document.createElement('div');
+  tb.className = 'card-textbox';
+  tb.textContent = skills;
+  const n = Math.max(20, skills.length);
+  tb.style.fontSize = Math.max(8, Math.min(13, 340 / Math.sqrt(n) * 0.8)) + 'px';
+
+  el.append(art, sep, nameEl, tb);
+  return el;
+}
+function avatarHtml(name, size=84){
+  const src = CHARACTERS[name]?.avatar || '';
+  return `<img src="${src}" alt="${name}" style="width:${size}px;height:${size}px;object-fit:contain;display:block;margin:auto;">`;
+}
+
+/* =========================================================
+   4. 游戏逻辑
+   ========================================================= */
+class Game {
+  constructor(mode, chars){
+    this.mode = mode;
+    this.maxTurns = 12;
+    this.oxygenPool = 12;
+    this.turnCount = 0;
+    this.turnIndex = 0;
+    this.history = [];
+    this.players = chars.map((name, i) => this.createPlayer(name, i === 0, i));
+    this.selectedCard = null;
+  }
+  createPlayer(name, isHuman, seat){
+    return {
+      name, isHuman, seat,
+      oxygen: 6, hp: 10,
+      hand: [],
+      weak: 0, suppress: 0, clues: 0,
+      activeCd: 0, activeUsedOnce: false, reviveCount: 5,
+      firstLossThisTurn: true, autoPickUsed: false,
+      alive: true, onturn: false,
+      reversalActive: false
+    };
+  }
+  log(txt){
+    this.history.push(txt);
+    if(this.history.length > 12) this.history.shift();
+    renderHistory();
+  }
+  banner(txt){
+    const b = $('banner');
+    b.textContent = txt;
+    b.style.opacity = 1;
+    clearTimeout(this._bt);
+    this._bt = setTimeout(()=>{ b.style.opacity = 0; }, 1800);
+  }
+  flashStat(player, type){
+    if(!player.isHuman) return;
+    const el = type === 'hp' ? $('playerHp') : $('playerOxy');
+    if(!el) return;
+    el.classList.add('flash-red');
+    setTimeout(()=>el.classList.remove('flash-red'), 420);
+  }
+  randomSpecName(){ return rand(POOL_CARDS); }
+  makeCard(specName, owner){
+    const sp = CARD_DB[specName];
+    return {
+      id: Math.random().toString(36).slice(2),
+      name: specName,
+      owner,
+      cost: sp.cost,
+      damage: sp.dmg,
+      costDelta: 0,
+      damageDelta: 0
+    };
+  }
+}
+
+function effectiveCost(card, player){
+  let c = Math.max(0, card.cost + card.costDelta);
+  if(player && player.name === '御剑信' && player.clues >= 7) c = Math.max(0, c - 2);
+  return c;
+}
+function effectiveDamage(card, player){
+  let d = Math.max(0, card.damage + card.damageDelta);
+  if(player && player.weak > 0) d = Math.max(0, d - player.weak);
+  return d;
+}
+function canPlayCard(card, player){
+  const sp = CARD_DB[card.name];
+  if(player.suppress > 0 && sp.attack) return {ok:false, reason:'压制'};
+  const cost = effectiveCost(card, player);
+  if(cost > player.oxygen && (cost - player.oxygen) > player.hp) return {ok:false, reason:'氧气不足'};
+  if(card.name === '导弹'){
+    const others = game.players.filter(p => p !== player && p.alive);
+    if(others.every(p => p.hand.length === 0)) return {ok:false, reason:'他人无手牌'};
+  }
+  return {ok:true};
+}
+
+/* =========================================================
+   5. 主界面状态
+   ========================================================= */
+let showcaseIndex = 0;
+let showcaseNames = POOL_CARDS.slice();
+let chosenChars = ['御剑怜侍','御剑信','灰根高太郎'];
+let curSlot = 0;
+
+function renderShowcase(){
+  const wrap = $('showcaseWrap');
+  wrap.innerHTML = '';
+  const cname = showcaseNames[showcaseIndex % showcaseNames.length];
+  const dummy = {name:cname, cost:CARD_DB[cname].cost, damage:CARD_DB[cname].dmg, costDelta:0, damageDelta:0, owner:null};
+  wrap.appendChild(createCardEl(dummy, '', {name:'展示', clues:0, weak:0}));
+}
+function renderSlots(){
+  const tabs = $('slotTabs');
+  tabs.innerHTML = '';
+  for(let i=0;i<3;i++){
+    const b = document.createElement('div');
+    b.className = 'btn slot-tab' + (i===curSlot ? ' active' : '');
+    b.textContent = `${i===0?'玩家':'AI'+i}: ${chosenChars[i]}`;
+    b.onclick = ()=>{ sfxClick(); curSlot = i; renderSlots(); renderProfilePreview(); };
+    tabs.appendChild(b);
+  }
+}
+function renderProfilePreview(){
+  const holder = $('profileCardHolder');
+  holder.innerHTML = '';
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:52px;right:52px;top:0;bottom:0;';
+  box.appendChild(createProfileEl(chosenChars[curSlot]));
+  holder.appendChild(box);
+
+  const l = document.createElement('div');
+  l.className = 'btn arrow-btn left'; l.textContent = '◀';
+  l.onclick = ()=>{ sfxClick(); cycleChar(-1); };
+  const r = document.createElement('div');
+  r.className = 'btn arrow-btn right'; r.textContent = '▶';
+  r.onclick = ()=>{ sfxClick(); cycleChar(1); };
+  holder.append(l, r);
+}
+function cycleChar(delta){
+  const pool = Object.keys(CHARACTERS);
+  const cur = chosenChars[curSlot];
+  let idx = pool.indexOf(cur);
+  for(let step=0; step<pool.length; step++){
+    idx = (idx + delta + pool.length) % pool.length;
+    if(!chosenChars.includes(pool[idx]) || pool[idx] === cur){
+      chosenChars[curSlot] = pool[idx];
+      break;
+    }
+  }
+  renderSlots();
+  renderProfilePreview();
+}
+
+/* =========================================================
+   6. 黑幕切屏（修复黑屏）
+   ========================================================= */
+function resetCurtain(){
+  const c = $('curtain');
+  c.style.transition = 'none';
+  c.style.transform = 'translateY(-100%)';
+  c.style.pointerEvents = 'none';
+}
+function curtainTransition(callback){
+  const c = $('curtain');
+  c.style.transition = 'none';
+  c.style.transform = 'translateY(-100%)';
+  void c.offsetHeight;
+  c.style.transition = 'transform .42s ease-in';
+  c.style.transform = 'translateY(0)';
+  setTimeout(()=>{
+    callback();
+    c.style.transition = 'none';
+    c.style.transform = 'translateY(0)';
+    void c.offsetHeight;
+    c.style.transition = 'transform .45s ease-out .3s';
+    c.style.transform = 'translateY(100%)';
+    setTimeout(()=>{ resetCurtain(); }, 1050);
+  }, 440);
+}
+
+/* =========================================================
+   7. 主菜单交互与导出
+   ========================================================= */
+function initMenu(){
+  $('showcaseWrap').onclick = ()=>{ sfxClick(); showcaseIndex++; renderShowcase(); };
+  $('saveCardBtn').onclick = ()=>saveElementAsPng($('showcaseWrap'), showcaseNames[showcaseIndex % showcaseNames.length]);
+  $('saveProfileBtn').onclick = ()=>saveElementAsPng($('profileCardHolder'), chosenChars[curSlot]);
+  $('randomCharsBtn').onclick = ()=>{
+    sfxClick();
+    const pool = Object.keys(CHARACTERS).sort(()=>Math.random()-0.5);
+    chosenChars = pool.slice(0,3);
+    renderSlots(); renderProfilePreview();
+  };
+  $('btnHelp').onclick = ()=>{
+    sfxClick();
+    showOverlay('规则帮助', [
+      {label:'费用在左上角；氧气不足代扣体力', onClick:closeOverlay},
+      {label:'第三轮后每回合全员氧气-1', onClick:closeOverlay},
+      {label:'经典：存活到第12回合', onClick:closeOverlay},
+      {label:'混战：存活到最后一人', onClick:closeOverlay}
+    ]);
+  };
+  $('btnClassic').onclick = ()=>{ sfxClick(); startMode('classic'); };
+  $('btnBrawl').onclick = ()=>{ sfxClick(); startMode('brawl'); };
+}
+
+async function saveElementAsPng(el, filename){
+  try{
+    const w = el.offsetWidth || 230, h = el.offsetHeight || 330;
+    const clone = el.cloneNode(true);
+    const imgs = Array.from(el.querySelectorAll('img'));
+    const cloneImgs = Array.from(clone.querySelectorAll('img'));
+    for(let i=0;i<cloneImgs.length;i++){
+      const img = imgs[i];
+      if(img && img.complete && img.naturalWidth > 0){
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img,0,0);
+        cloneImgs[i].src = c.toDataURL('image/png');
+      }
+    }
+    const styleText = Array.from(document.styleSheets).map(ss=>{
+      try{ return Array.from(ss.cssRules).map(r=>r.cssText).join('\n'); }catch(e){ return ''; }
+    }).join('\n');
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = `width:${w}px;height:${h}px;position:relative;`;
+    wrapper.appendChild(clone);
+    const html = `<div xmlns="http://www.w3.org/1999/xhtml"><style>${styleText}</style>${wrapper.outerHTML}</div>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
+    const img = new Image();
+    const blob = new Blob([svg], {type:'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    img.onload = ()=>{
+      const canvas = document.createElement('canvas');
+      canvas.width = w*2; canvas.height = h*2;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(2,2);
+      ctx.drawImage(img,0,0);
+      URL.revokeObjectURL(url);
+      const a = document.createElement('a');
+      a.download = filename + '.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); };
+    img.src = url;
+  }catch(e){}
+}
+
+/* =========================================================
+   8. 弹窗
+   ========================================================= */
+function showOverlay(title, options){
+  $('overlayTitle').textContent = title;
+  const box = $('overlayOptions');
+  box.innerHTML = '';
+  options.forEach(opt=>{
+    const b = document.createElement('div');
+    b.className = 'btn';
+    b.textContent = opt.label;
+    b.onclick = ()=>{ sfxClick(); opt.onClick(); };
+    box.appendChild(b);
+  });
+  $('overlay').classList.add('show');
+}
+function closeOverlay(){ $('overlay').classList.remove('show'); }
+
+function promptChoice(title, options){
+  return new Promise(resolve=>{
+    $('overlayTitle').textContent = title;
+    const box = $('overlayOptions');
+    box.innerHTML = '';
+    options.forEach((opt, idx)=>{
+      const b = document.createElement('div');
+      b.className = 'btn';
+      b.textContent = opt.label;
+      b.onclick = ()=>{ sfxClick(); closeOverlay(); resolve(idx); };
+      box.appendChild(b);
+    });
+    $('overlay').classList.add('show');
+  });
+}
+async function promptPickCardFromHand(player, title, filterFn=null){
+  const cards = player.hand.filter(c => !filterFn || filterFn(c));
+  if(cards.length === 0) return null;
+  return new Promise(resolve=>{
+    $('overlayTitle').textContent = title;
+    const box = $('overlayOptions');
+    box.innerHTML = '';
+    cards.forEach(c=>{
+      const wrap = document.createElement('div');
+      wrap.className = 'pick-card';
+      wrap.appendChild(createCardEl(c));
+      wrap.onclick = ()=>{ sfxClick(); closeOverlay(); resolve(c); };
+      box.appendChild(wrap);
+    });
+    $('overlay').classList.add('show');
+  });
+}
+async function promptPickTarget(player, title){
+  const others = game.players.filter(p => p !== player && p.alive);
+  if(others.length === 0) return null;
+  return new Promise(resolve=>{
+    $('overlayTitle').textContent = title || '选择指证目标';
+    const box = $('overlayOptions');
+    box.innerHTML = '';
+    others.forEach(p=>{
+      const b = document.createElement('div');
+      b.className = 'btn';
+      b.textContent = `${p.name} (体力${p.hp}/氧气${p.oxygen})`;
+      b.onclick = ()=>{ sfxClick(); closeOverlay(); resolve(p); };
+      box.appendChild(b);
+    });
+    $('overlay').classList.add('show');
+  });
+}
+async function promptThreePick(names, title='三选一'){
+  return new Promise(resolve=>{
+    const layer = $('pickLayer');
+    layer.innerHTML = '';
+    layer.classList.add('show');
+    const titleEl = document.createElement('div');
+    titleEl.style.cssText = 'position:absolute;top:70px;left:0;right:0;text-align:center;color:#ffd76a;font-size:26px;font-weight:900;text-shadow:0 2px 6px #000;';
+    titleEl.textContent = title;
+    layer.appendChild(titleEl);
+
+    const cards = names.map((nm, i)=>{
+      const dummy = {name:nm, cost:CARD_DB[nm].cost, damage:CARD_DB[nm].dmg, costDelta:0, damageDelta:0, owner:{name:'展示',clues:0,weak:0}};
+      const el = createCardEl(dummy);
+      el.className = 'card pick-card in';
+      el.style.animationDelay = (i*0.06)+'s';
+      layer.appendChild(el);
+      return el;
+    });
+    const choose = (idx)=>{
+      cards.forEach((el, i)=>{
+        if(i === idx) el.classList.remove('in');
+        else { el.classList.remove('in'); el.classList.add('out'); }
+      });
+      setTimeout(()=>{
+        layer.classList.remove('show');
+        layer.innerHTML = '';
+        resolve(names[idx]);
+      }, 300);
+    };
+    cards.forEach((el, i)=> el.onclick = ()=>{ sfxClick(); choose(i); });
+  });
+}
+
+/* =========================================================
+   9. 局内渲染
+   ========================================================= */
+function renderHistory(){
+  if(!game) return;
+  $('historyBox').innerHTML = game.history.slice(-6).map(t=>`<div>${t}</div>`).join('');
+}
+function renderGameUI(){
+  if(!game) return;
+  const human = game.players[0];
+
+  $('playerAvatar').innerHTML = avatarHtml(human.name, 80);
+  $('playerName').textContent = human.name;
+  $('playerHp').textContent = `体力: ${human.hp}`;
+  $('playerOxy').textContent = `氧气: ${human.oxygen}`;
+  $('playerCards').textContent = `手牌: ${human.hand.length}`;
+  const st = [];
+  if(human.weak > 0) st.push(`虚弱${human.weak}`);
+  if(human.suppress > 0) st.push('压制');
+  if(human.clues > 0) st.push(`线索${human.clues}`);
+  $('playerStatus').textContent = st.join(' ');
+
+  const info = CHARACTERS[human.name].active;
+  const skillBtn = $('activeSkillBtn');
+  if(info){
+    skillBtn.style.display = 'flex';
+    skillBtn.textContent = `${info.name}${human.activeCd>0?`(${human.activeCd})`:''}`;
+    skillBtn.classList.toggle('disabled', !canUseActive(human));
+  } else {
+    skillBtn.style.display = 'none';
+  }
+
+  const aiLayer = $('aiLayer');
+  aiLayer.innerHTML = '';
+  const positions = [{left:'880px', top:'96px'}, {left:'880px', top:'372px'}];
+  game.players.filter(p=>!p.isHuman).forEach((p, idx)=>{
+    const pos = positions[idx] || positions[1];
+    const unit = document.createElement('div');
+    unit.className = 'ai-unit' + (p.onturn ? ' active-turn' : '');
+    unit.style.left = pos.left; unit.style.top = pos.top;
+    const head = document.createElement('div');
+    head.className = 'ai-head';
+    head.innerHTML = p.alive ? avatarHtml(p.name, 92) : `昏厥`;
+    head.onclick = ()=>{ sfxClick(); openArchiveModal(p.name); };
+    const infoBox = document.createElement('div');
+    infoBox.className = 'ai-info';
+    infoBox.innerHTML = `${p.name}<br>氧气:${p.oxygen} 体力:${p.hp} 手牌:${p.hand.length}${p.weak?` 虚弱${p.weak}`:''}${p.suppress?' 压制':''}`;
+    unit.append(head, infoBox);
+    aiLayer.appendChild(unit);
+  });
+
+  const handArea = $('handArea');
+  handArea.innerHTML = '';
+  human.hand.forEach((card, idx)=>{
+    const el = createCardEl(card);
+    el.className = 'card hand-card';
+    el.style.left = (idx * 130) + 'px';
+    if(!canPlayCard(card, human).ok) el.classList.add('dim');
+    if(game.selectedCard === card) el.classList.add('pending');
+    el.onclick = ()=>{ sfxClick(); game.selectedCard = (game.selectedCard === card ? null : card); renderGameUI(); };
+    handArea.appendChild(el);
+  });
+}
+
+/* =========================================================
+   10. 技能与效果
+   ========================================================= */
+function canUseActive(player){
+  const info = CHARACTERS[player.name].active;
+  if(!info) return false;
+  if(player.activeCd > 0) return false;
+  if(player.name === '灰根高太郎' && player.activeUsedOnce) return false;
+  if(player.name === '糸锯圭介' && player.hand.length === 0) return false;
+  if((player.name === '成步堂龙一' || player.name === '狩魔豪') && !player.onturn) return false;
+  return true;
+}
+function copyCard(src, owner){
+  return {
+    id: Math.random().toString(36).slice(2),
+    name: src.name,
+    owner,
+    cost: src.cost,
+    damage: src.damage,
+    costDelta: src.costDelta,
+    damageDelta: src.damageDelta
+  };
+}
+async function useActiveSkill(player){
+  const info = CHARACTERS[player.name].active;
+  if(!info || !canUseActive(player)) return;
+  player.activeCd = info.cd;
+  game.log(`${player.name} 发动【${info.name}】`);
+  showObjection();
+  renderGameUI();
+  await sleep(360);
+
+  if(player.name === '御剑怜侍'){
+    await loseHp(player, 1);
+    gainOxygen(player, 2);
+    await drawCards(player, 2);
+  } else if(player.name === '灰根高太郎'){
+    player.activeUsedOnce = true;
+    let keep = null;
+    if(player.isHuman && player.hand.length) keep = await promptPickCardFromHand(player, '倾泻：选择保留的手牌');
+    else if(player.hand.length) keep = rand(player.hand);
+    if(keep){
+      for(const c of [...player.hand]) if(c !== keep) await discardCard(player, c, false);
+      for(let i=0;i<4;i++) player.hand.push(copyCard(keep, player));
+    }
+  } else if(player.name === '糸锯圭介'){
+    let td = null;
+    if(player.isHuman && player.hand.length) td = await promptPickCardFromHand(player, '秘密武器：选择弃置');
+    else if(player.hand.length) td = rand(player.hand);
+    if(td) await discardCard(player, td, false);
+    const pick = player.isHuman
+      ? await promptThreePick(['金属探测器','导弹','钓竿'], '秘密武器：选择一张')
+      : rand(['金属探测器','导弹','钓竿']);
+    player.hand.push(game.makeCard(pick, player));
+  } else if(player.name === '成步堂龙一'){
+    player.reversalActive = true;
+  } else if(player.name === '狩魔豪'){
+    const others = game.players.filter(p=>p!==player && p.alive);
+    if(others.length){
+      const tgt = player.isHuman ? await promptPickTarget(player, '修正：选择目标') : rand(others);
+      if(tgt){
+        await dealDamage(player, tgt, 1);
+        tgt.suppress = 1;
+        tgt.hand.push(game.makeCard('心灵枷锁', tgt));
+        game.log(`狩魔豪压制了${tgt.name}`);
+      }
+    }
+  }
+  renderGameUI();
+}
+async function loseHp(player, amount){
+  if(amount <= 0) return;
+  if(player.name === '灰根高太郎' && player.firstLossThisTurn && player.hp > 0){
+    player.hp = Math.min(10, player.hp + 1);
+    player.firstLossThisTurn = false;
+    game.log('灰根高太郎触发【仇恨】回复1点体力');
+  }
+  player.hp -= amount;
+  game.flashStat(player, 'hp');
+  game.log(`${player.name} 失去${amount}点体力`);
+  renderGameUI();
+  await sleep(200);
+  if(player.hp <= 0) await onPlayerDown(player);
+}
+async function dealDamage(source, target, amount){
+  if(!target.alive || amount <= 0) return;
+  sfxHit();
+  await loseHp(target, amount);
+}
+function gainOxygen(player, amount){
+  player.oxygen += amount;
+  game.flashStat(player, 'oxygen');
+  renderGameUI();
+}
+async function payOxygen(player, amount){
+  if(amount <= 0) return;
+  if(player.oxygen >= amount){
+    player.oxygen -= amount;
+  } else {
+    const short = amount - player.oxygen;
+    player.oxygen = 0;
+    player.hp -= short;
+    game.flashStat(player, 'hp');
+    game.banner(`${player.name} 氧气不足，代扣${short}点体力`);
+    game.log(`${player.name} 氧气不足代扣${short}体力`);
+    renderGameUI();
+    await sleep(240);
+    if(player.hp <= 0) await onPlayerDown(player);
+  }
+  game.flashStat(player, 'oxygen');
+  renderGameUI();
+}
+async function drawCards(player, n, fixedName=null){
+  for(let i=0;i<n;i++){
+    if(player.hand.length >= 5){ game.log(`${player.name} 手牌已满`); break; }
+    let nm = fixedName || game.randomSpecName();
+    if(player.name === '狩魔豪' && nm === '挣扎'){
+      if(player.isHuman){
+        const opts = POOL_CARDS.slice().sort(()=>Math.random()-0.5).slice(0,3);
+        nm = await promptThreePick(opts, '狩魔流：三选一');
+      } else {
+        nm = rand(POOL_CARDS);
+      }
+    }
+    player.hand.push(game.makeCard(nm, player));
+    sfxDraw();
+    game.log(`${player.name} 抽到${nm}`);
+  }
+  renderGameUI();
+}
+async function discardCard(player, card, triggerEffect=true){
+  const idx = player.hand.indexOf(card);
+  if(idx < 0) return;
+  player.hand.splice(idx, 1);
+  game.log(`${player.name} 弃置${card.name}`);
+  renderGameUI();
+  const trig = CARD_DB[card.name].discard;
+  if(triggerEffect && trig){
+    if(trig === 'dmg2'){
+      const targets = game.players.filter(p=>p.alive);
+      if(targets.length){
+        const tgt = rand(targets);
+        game.log(`${card.name}被弃：对${tgt.name}造成2点伤害`);
+        await dealDamage(player, tgt, 2);
+      }
+    } else if(trig === 'draw1'){
+      await drawCards(player, 1);
+    } else if(trig === 'copyKnife'){
+      const cp = copyCard(card, player);
+      cp.cost = Math.max(1, cp.cost - 1);
+      player.hand.push(cp);
+      game.log('小刀被弃：复制1张减费小刀');
+    }
+  }
+  for(const p of game.players){
+    if(p.name === '御剑怜侍' && p !== player && !p.autoPickUsed && p.alive){
+      p.autoPickUsed = true;
+      p.hand.push(card);
+      card.owner = p;
+      game.log(`御剑怜侍【自动拾取】获得${card.name}`);
+      renderGameUI();
+      break;
+    }
+  }
+}
+async function onPlayerDown(player){
+  if(player.name === '糸锯圭介' && player.reviveCount > 0){
+    player.reviveCount--;
+    player.hp = 2;
+    game.banner('糸锯圭介触发【极限求生】！');
+    game.log('糸锯圭介极限求生，体力回复至2');
+    renderGameUI();
+    return;
+  }
+  player.alive = false;
+  player.hp = 0;
+  game.banner(`${player.name} 昏厥！`);
+  game.log(`${player.name} 昏厥！`);
+  renderGameUI();
+  const alive = game.players.filter(p=>p.alive);
+  if(alive.length <= 1){
+    await sleep(600);
+    endGame(player.isHuman ? 'lose' : 'win');
+  }
+}
+
+/* =========================================================
+   11. 出牌
+   ========================================================= */
+async function playCard(player, card, target=null){
+  if(uiBusy) return;
+  const check = canPlayCard(card, player);
+  if(!check.ok){ game.banner(`无法打出：${check.reason}`); return; }
+  uiBusy = true;
+  await payOxygen(player, effectiveCost(card, player));
+  const idx = player.hand.indexOf(card);
+  if(idx >= 0) player.hand.splice(idx, 1);
+  game.selectedCard = null;
+  renderGameUI();
+
+  showObjection();
+  game.log(`${player.name} 出示【${card.name}】`);
+  if(CARD_DB[card.name].attack) await animateAttackCard(player, card, target);
+  else await sleep(200);
+
+  await resolveCardEffects(player, card, target);
+
+  if(player.name === '御剑信' && CARD_DB[card.name].target && target){
+    player.clues = Math.min(7, player.clues + 1);
+    game.log(`御剑信获得1点线索（${player.clues}）`);
+  }
+  if(player.name === '成步堂龙一' && target && target.weak === 0){
+    target.weak = 1;
+    game.log(`${target.name} 获得1层虚弱`);
+  }
+  if(player.name === '成步堂龙一' && player.reversalActive){
+    if(player.hand.length) await discardCard(player, player.hand[0], false);
+    await drawCards(player, 2);
+  }
+  renderGameUI();
+  uiBusy = false;
+}
+async function animateAttackCard(player, card, target){
+  const fly = createCardEl(card);
+  fly.className = 'card fly-card';
+  fly.style.left = '220px'; fly.style.top = '490px';
+  $('gameScreen').appendChild(fly);
+  await sleep(20);
+  let tx = 880, ty = 180;
+  if(target){
+    const units = Array.from(document.querySelectorAll('.ai-unit'));
+    const unit = units.find(u => u.textContent.includes(target.name));
+    if(unit){
+      const sr = $('stage').getBoundingClientRect();
+      const r = unit.getBoundingClientRect();
+      tx = (r.left - sr.left) / (sr.width/1280) - 30;
+      ty = (r.top - sr.top) / (sr.height/720) - 40;
+    }
+  }
+  fly.style.left = tx + 'px'; fly.style.top = ty + 'px';
+  fly.style.transform = 'scale(.55) rotate(10deg)';
+  fly.style.opacity = '0';
+  await sleep(300);
+  fly.remove();
+}
+async function resolveCardEffects(player, card, target){
+  const nm = card.name;
+  if(nm === '抑制'){
+    if(player.hand.length){
+      const c = player.isHuman ? await promptPickCardFromHand(player, '抑制：弃1张牌') : rand(player.hand);
+      if(c) await discardCard(player, c, true);
+    }
+    gainOxygen(player, 2);
+    player.hp = Math.min(10, player.hp + 2);
+  }
+  else if(nm === '思考者'){ await payOxygen(player, 2); await drawCards(player, 2); }
+  else if(nm === '手枪'){
+    const choice = player.isHuman
+      ? await promptChoice('手枪：选择效果', [{label:'随机造成2点伤害'},{label:'消耗3点氧气，指定造成'+effectiveDamage(card,player)+'点伤害'}])
+      : (player.oxygen >= 3 ? 1 : 0);
+    if(choice === 0){
+      const tgt = rand(game.players.filter(p=>p.alive));
+      if(tgt){
+        if(tgt.hand.some(c=>c.name==='金属探测器')) game.log(`${tgt.name}金属探测器免疫`);
+        else await dealDamage(player, tgt, 2);
+      }
+    } else {
+      await payOxygen(player, 3);
+      if(target){
+        if(target.hand.some(c=>c.name==='金属探测器')) game.log(`${target.name}金属探测器免疫`);
+        else await dealDamage(player, target, effectiveDamage(card, player));
+      }
+    }
+  }
+  else if(nm === '金属探测器'){ await drawCards(player, 1, '气瓶'); }
+  else if(nm === '气瓶'){
+    for(const p of game.players) if(p.alive) await dealDamage(player, p, 1);
+    gainOxygen(player, 2);
+    game.oxygenPool = Math.max(0, game.oxygenPool - 2);
+  }
+  else if(nm === '勾玉'){
+    for(const p of game.players) if(p.hand.length < 5) p.hand.push(game.makeCard('心灵枷锁', p));
+  }
+  else if(nm === '暴风吸入'){
+    await loseHp(player, 1);
+    if(target){
+      const steal = Math.min(2, target.oxygen);
+      target.oxygen -= steal; player.oxygen += steal;
+      game.log(`${player.name} 掠夺${target.name} ${steal}点氧气`);
+    }
+  }
+  else if(nm === '小百合'){
+    if(player.hand.length === 0) await drawCards(player, 1);
+    if(player.hand.length){
+      const src = rand(player.hand);
+      player.hand.push(copyCard(src, player));
+    }
+  }
+  else if(nm === '导弹'){
+    await payOxygen(player, 2);
+    if(target && target.hand.length){
+      const stolen = rand(target.hand);
+      target.hand.splice(target.hand.indexOf(stolen), 1);
+      stolen.owner = player;
+      player.hand.push(stolen);
+    }
+  }
+  else if(nm === '葫芦湖水怪'){
+    if(player.hand.length){
+      const c = player.isHuman ? await promptPickCardFromHand(player, '葫芦湖水怪：弃1张牌') : rand(player.hand);
+      if(c) await discardCard(player, c, true);
+    }
+    for(const p of game.players){
+      if(p === player || !p.alive) continue;
+      let opt = 0;
+      if(p.isHuman) opt = await promptChoice(`葫芦湖水怪：${p.name} 选择`, [{label:'随机弃2张牌'},{label:'失去2点体力'}]);
+      else opt = Math.random() < .5 ? 0 : 1;
+      if(opt === 0){
+        for(let i=0;i<2;i++) if(p.hand.length) await discardCard(p, rand(p.hand), true);
+      } else await loseHp(p, 2);
+    }
+  }
+  else if(nm === '律师徽章'){
+    let opt = 0;
+    if(player.isHuman) opt = await promptChoice('律师徽章：选择代价', [{label:'消耗1点氧气'},{label:'消耗1点体力'}]);
+    if(opt === 0) await payOxygen(player, 1); else await loseHp(player, 1);
+    await drawCards(player, 2);
+    if(player.hand.length){
+      const c = player.isHuman ? await promptPickCardFromHand(player, '律师徽章：弃1张牌') : rand(player.hand);
+      if(c) await discardCard(player, c, true);
+    }
+  }
+  else if(nm === '检察官徽章'){
+    await loseHp(player, 2);
+    if(target) await dealDamage(player, target, effectiveDamage(card, player));
+    await drawCards(player, 1);
+  }
+  else if(nm === '钓竿'){
+    await payOxygen(player, 1);
+    await drawCards(player, 2);
+    if(target) await drawCards(target, 2);
+  }
+  else if(nm === '大将军长枪'){
+    await payOxygen(player, 6);
+    if(target) await dealDamage(player, target, effectiveDamage(card, player));
+  }
+  else if(nm === '小刀'){
+    await payOxygen(player, 2);
+    if(target) await dealDamage(player, target, effectiveDamage(card, player));
+    for(const c of player.hand) if(c.name === '小刀' && c.cost > 1) c.cost -= 1;
+  }
+  else if(nm === '相机'){
+    if(player.hp <= 5){ await payOxygen(player, 1); player.hp = Math.min(10, player.hp + 3); }
+  }
+  else if(nm === '复仇'){
+    await payOxygen(player, 2);
+    if(target) await dealDamage(player, target, Math.abs(player.hand.length - target.hand.length));
+  }
+  else if(nm === '拉炮'){
+    if(target){
+      await dealDamage(player, target, effectiveDamage(card, player));
+      if(target.hand.length) await discardCard(target, rand(target.hand), true);
+    }
+  }
+  else if(nm === '仓院之壶'){
+    await loseHp(player, 1);
+    await drawCards(player, 1, '抉择');
+    await drawCards(player, 1, '挣扎');
+    await endTurn(player);
+  }
+  else if(nm === '尸检报告'){
+    const n = player.hand.length;
+    while(player.hand.length) await discardCard(player, player.hand[0], true);
+    await drawCards(player, n);
+  }
+  else if(nm === '子弹'){
+    if(player.hand.length){
+      const pick = player.isHuman ? await promptPickCardFromHand(player, '子弹：选择手牌') : rand(player.hand);
+      if(pick){
+        let opt = 0;
+        if(player.isHuman) opt = await promptChoice('子弹：选择强化', [{label:'该牌费用-2'},{label:'若是攻击牌则伤害+1'}]);
+        if(opt === 0) pick.cost = Math.max(0, pick.cost - 2);
+        else if(CARD_DB[pick.name].attack) pick.damage += 1;
+      }
+    }
+  }
+  else if(nm === '心灵枷锁'){
+    let opt = 0;
+    if(player.isHuman) opt = await promptChoice('心灵枷锁：选择失去', [{label:'失去1点氧气'},{label:'失去1点体力'}]);
+    if(opt === 0) await payOxygen(player, 1); else await loseHp(player, 1);
+  }
+  else if(nm === '抉择'){
+    let opt = 0;
+    if(player.isHuman) opt = await promptChoice('抉择：选择效果', [{label:'吸入2点氧气'},{label:'抽1张牌'}]);
+    if(opt === 0){ gainOxygen(player, 2); game.oxygenPool = Math.max(0, game.oxygenPool - 2); }
+    else await drawCards(player, 1);
+  }
+  else if(nm === '挣扎'){ await drawCards(player, 1); }
+  renderGameUI();
+}
+
+/* =========================================================
+   12. 回合
+   ========================================================= */
+async function startTurn(player){
+  if(!player.alive){ await endTurn(player); return; }
+  player.onturn = true;
+  player.firstLossThisTurn = true;
+  player.autoPickUsed = false;
+  if(player.suppress > 0){ player.suppress = 0; game.log(`${player.name} 压制解除`); }
+  if(player.name === '御剑信' && player.clues >= 4) await drawCards(player, 1);
+  game.banner(`${player.name} 的回合`);
+  game.log(`${player.name} 回合开始`);
+  renderGameUI();
+
+  const startName = game.oxygenPool > 0 ? '抉择' : '挣扎';
+  game.log(`${player.name} 自动使用【${startName}】`);
+  if(startName === '抉择'){
+    if(player.isHuman){
+      const opt = await promptChoice('回合开始：抉择', [{label:'吸入2点氧气'},{label:'抽1张牌'}]);
+      if(opt === 0){ gainOxygen(player, 2); game.oxygenPool = Math.max(0, game.oxygenPool - 2); }
+      else await drawCards(player, 1);
+    } else {
+      if(Math.random() < .6){ gainOxygen(player, 2); game.oxygenPool = Math.max(0, game.oxygenPool - 2); }
+      else await drawCards(player, 1);
+    }
+  } else await drawCards(player, 1);
+  renderGameUI();
+  if(!player.isHuman) await aiTurn(player);
+}
+async function endTurn(player){
+  if(!player.onturn) return;
+  player.onturn = false;
+  player.reversalActive = false;
+  if(player.weak > 0) player.weak -= 1;
+  if(player.name === '灰根高太郎' && player.activeUsedOnce) await drawCards(player, 3);
+  if(player.activeCd > 0) player.activeCd--;
+
+  let idx = game.players.indexOf(player), tries = 0;
+  do{ idx = (idx + 1) % game.players.length; tries++; }
+  while(!game.players[idx].alive && tries < game.players.length);
+
+  if(idx === 0){
+    game.turnCount++;
+    if(game.turnCount === 3){ game.banner('进入耗氧阶段！每回合氧气-1'); game.log('进入耗氧阶段'); }
+    if(game.turnCount > 3){
+      for(const p of game.players){
+        if(p.alive){
+          p.oxygen -= 1;
+          if(p.oxygen < 0){ p.hp += p.oxygen; p.oxygen = 0; }
+          game.flashStat(p, 'oxygen');
+        }
+      }
+      renderGameUI();
+    }
+    if(game.mode === 'classic' && game.turnCount >= game.maxTurns){ endGame('survived'); return; }
+  }
+  game.turnIndex = idx;
+  renderGameUI();
+  await sleep(420);
+  await startTurn(game.players[idx]);
+}
+async function aiTurn(player){
+  await sleep(650);
+  if(!player.onturn || !player.alive) return;
+  if(canUseActive(player) && Math.random() < 0.55){
+    await useActiveSkill(player);
+    await sleep(420);
+  }
+  let guard = 0;
+  while(player.onturn && player.alive && guard < 6){
+    guard++;
+    const playable = player.hand.filter(c => canPlayCard(c, player).ok);
+    if(playable.length && Math.random() < 0.8){
+      const card = rand(playable);
+      let target = null;
+      if(CARD_DB[card.name].target){
+        const others = game.players.filter(p=>p!==player && p.alive);
+        if(others.length) target = rand(others);
+      }
+      const realHuman = player.isHuman;
+      player.isHuman = false; // AI 不弹选择框
+      uiBusy = false;
+      await playCard(player, card, target);
+      player.isHuman = realHuman;
+      await sleep(420);
+    } else break;
+  }
+  await endTurn(player);
+}
+
+/* =========================================================
+   13. 开局/结束/档案
+   ========================================================= */
+function startMode(mode){
+  ensureAudio();
+  curtainTransition(()=>{
+    $('menuScreen').classList.remove('active');
+    $('gameScreen').classList.add('active');
+    game = new Game(mode, chosenChars.slice());
+    renderGameUI();
+    setTimeout(async ()=>{
+      game.banner(mode === 'classic' ? '经典模式：存活到第12回合' : '混战模式：存活到最后一人');
+      await startTurn(game.players[0]);
+    }, 450);
+  });
+}
+function endGame(result){
+  const map = {win:'你赢了！', lose:'你昏厥了…', survived:'成功存活！'};
+  game.banner(map[result] || '游戏结束');
+  setTimeout(()=>{
+    curtainTransition(()=>{
+      $('gameScreen').classList.remove('active');
+      $('menuScreen').classList.add('active');
+      renderShowcase();
+    });
+  }, 2200);
+}
+function openArchiveModal(cname){
+  const wrap = $('archiveCardWrap');
+  wrap.innerHTML = '';
+  wrap.appendChild(createProfileEl(cname));
+  $('archiveName').textContent = cname;
+  const info = CHARACTERS[cname];
+  let txt = info.passive.join('\n');
+  if(info.active) txt += `\n\n【主动】${info.active.name}（冷却${info.active.cd}）\n${info.active.desc}`;
+  $('archiveSkill').textContent = txt;
+  $('archiveModal').classList.add('show');
+}
+
+/* =========================================================
+   14. 局内按钮
+   ========================================================= */
+function initGameButtons(){
+  $('playerAvatar').onclick = ()=>{ if(game){ sfxClick(); openArchiveModal(game.players[0].name); } };
+  $('activeSkillBtn').onclick = async ()=>{
+    if(!game || uiBusy) return;
+    const p = game.players[0];
+    if(!canUseActive(p)){ game.banner('主动技不可用'); return; }
+    await useActiveSkill(p);
+  };
+  $('btnShowCard').onclick = async ()=>{
+    if(!game || uiBusy) return;
+    const p = game.players[0];
+    if(!p.onturn){ game.banner('不是你的回合'); return; }
+    const card = game.selectedCard || p.hand[0];
+    if(!card){ game.banner('没有手牌'); return; }
+    let target = null;
+    if(CARD_DB[card.name].target){
+      target = await promptPickTarget(p, `【${card.name}】选择指证目标`);
+      if(!target) return;
+    }
+    await playCard(p, card, target);
+  };
+  $('btnEndTurn').onclick = async ()=>{
+    if(!game || uiBusy) return;
+    const p = game.players[0];
+    if(!p.onturn){ game.banner('不是你的回合'); return; }
+    game.selectedCard = null;
+    await endTurn(p);
+  };
+  $('btnArchive').onclick = ()=>{
+    if(!game) return;
+    sfxClick();
+    const names = game.players.map(p=>p.name);
+    showOverlay('查看人物档案', names.map(nm=>({
+      label: nm,
+      onClick: ()=>{ closeOverlay(); openArchiveModal(nm); }
+    })));
+  };
+  $('archiveCloseBtn').onclick = ()=>{ sfxClick(); $('archiveModal').classList.remove('show'); };
+}
+
+/* =========================================================
+   15. 启动
+   ========================================================= */
+window.addEventListener('load', ()=>{
+  fitStage();
+  resetCurtain();
+  initMenu();
+  initGameButtons();
+  renderShowcase();
+  renderSlots();
+  renderProfilePreview();
+  document.addEventListener('pointerdown', ()=>{ ensureAudio(); }, {once:true});
+});
+</script>
+</body>
+</html>
